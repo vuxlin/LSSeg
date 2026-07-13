@@ -1,197 +1,203 @@
-# LSSeg: An Efficient Hierarchical Network for Segmentation of Linear Structures in Biomedical Images
+# LSSeg
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+**An Efficient Hierarchical Network for Segmentation of Linear Structures in Biomedical Images**
 
-## Abstract
+LSSeg is an ultra-lightweight hierarchical network for segmenting line-like
+structures in biomedical images, including retinal vessels, muscle aponeuroses,
+and microtubules. With approximately 28K parameters and 2.1 GFLOPs, it combines
+hierarchical feature perception with locally aware reconstruction to produce
+accurate and continuous segmentation masks without complex post-processing.
 
-Accurate segmentation of line-like structures in biomedical images (e.g., vasculature, muscle fibers) is critical, for their morphology, density, and connectivity serve as vital biomarkers for analysis, yet it remains challenging. Mainstream segmentation models have massive scale and produce fragment filamentous structures, while specialized methods often require complex post-processing. Therefore, we propose Line-like Structure Segmentation Network (LSSeg), an ultra-lightweight hierarchical architecture (28K parameters) that directly outputs predictions for this specific task. LSSeg uniquely integrates segmentation and edge detection strengths by combining multi-level feature perception (via Feature Decimation Modules) with locally aware reconstruction (via Focus Locally Block) to achieve high-quality output while maintaining extreme efficiency (2.1 GFLOPs). Experiments across diverse datasets (retinal vessels, muscle aponeurosis, microtubule) show LSSeg outperforms universal segmentation models as well as edge detection models.
+## Highlights
 
+- Ultra-lightweight architecture with approximately 28K parameters.
+- Feature Decimation Modules (FDMs) for hierarchical line-feature extraction.
+- Reconstruction Modules (RMs) with Focus Locally (FoL) blocks for local detail recovery.
+- Gated Skip Connections (GSCs) for adaptive feature fusion.
+- Five-fold cross-validation workflow and pretrained checkpoints for three biomedical datasets.
+
+## Results
 
 <p align="center">
-  <img src="figures/Results.png" width="80%" />
+  <img src="figures/Results.png" width="80%" alt="Qualitative segmentation results on three biomedical image datasets">
 </p>
-
-*<center>Visualized results of different models on three biomedical images datasets. As the arrows highlighting, our LSSeg outperforms peers with higher precision (e.g., GT-aligned masks on Muscle aponeurosis), superior local continuity (e.g., low-contrast retinal vessels), and cleaner outputs (e.g., noise-robust results on ambiguous Microtubule data).</center>*
-
-
-## Architectures
 
 <p align="center">
-  <img src="figures/Framework.png" width="80%" />
+  Qualitative comparisons on muscle aponeurosis, retinal vessel, and microtubule datasets.
+  LSSeg produces precise, locally continuous, and noise-robust segmentation masks.
 </p>
 
-*<center>The architectures this study proposed: **(a)** Line-like Structure Segmentation Network (LSSeg), **(b)** the Feature Decimation Module (FDM), and **(c)** the Reconstruction Module (RM). The lightweight model LSSeg employs an encoder-decoder architecture, using FDMs to hierarchically extract lines' features and RMs to progressively reconstruct the result. Gated Skip Connections (GSC) enhance communication across layers, enabling end-to-end computation that directly outputs single-channel predictions from multi-channel inputs.</center>*
+## Architecture
 
+<p align="center">
+  <img src="figures/Framework.png" width="80%" alt="LSSeg network architecture">
+</p>
 
-## Project Structure
+<p align="center">
+  Overview of (a) LSSeg, (b) the Feature Decimation Module, and
+  (c) the Reconstruction Module.
+</p>
 
-```
+LSSeg follows an encoder-decoder design. FDMs hierarchically extract features,
+RMs progressively reconstruct the segmentation, and GSCs improve information
+flow between corresponding stages.
+
+## Repository Structure
+
+```text
 LSSeg/
-├── ablation.py        # Ablation studies implementation
-├── config.yaml        # Configuration file for training
-├── data/              # Data directory
-│   └── data_sample/   # Sample data for testing
-├── dataset.py         # Dataset loading and processing
-├── eval.py            # Model evaluation utilities
-├── loss.py            # Loss functions
-├── models/            # Model definitions
-│   ├── ab.py          # Ablation model variants
-│   ├── layers.py      # Core network layers
-│   ├── lsseg.py       # Main LSSeg model
-│   ├── rfa_conv.py    # Receptive Field Attention Convolution
-│   └── ska.py         # SKAttention implementation
-├── predict.py         # Prediction script
-├── train.py           # Training script
-└── utils.py           # Utility functions
+|-- ablation.py          # Ablation study entry point
+|-- config.yaml          # Training configuration
+|-- data/
+|   `-- data_sample/     # Sample images and reference outputs
+|-- dataset.py           # Dataset and data-loader definitions
+|-- eval.py              # Evaluation entry point and metrics
+|-- figures/             # README figures
+|-- log/                 # Pretrained checkpoints and experiment outputs
+|-- loss.py              # Loss functions
+|-- models/
+|   |-- ab.py            # Ablation model variants
+|   |-- layers.py        # Core network layers
+|   |-- lsseg.py         # LSSeg model definition
+|   |-- rfa_conv.py      # Receptive-field attention convolution
+|   `-- ska.py           # Selective kernel attention
+|-- predict.py           # Inference example
+|-- requirements.txt     # Python dependencies
+|-- train.py             # Five-fold training entry point
+`-- utils.py             # Shared utilities
 ```
-
 
 ## Installation
 
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/BM-AI-Lab/LSSeg.git
-   cd LSSeg
-   ```
+Clone the repository and install the dependencies in a virtual environment:
 
-2. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+git clone https://github.com/BM-AI-Lab/LSSeg.git
+cd LSSeg
 
-## Usage
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 
-### Training
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-1. Configure the training parameters in `config.yaml`:
-   ```yaml
-   batch_size: 8
-   data_pair_file: data/tubulin/pairs.csv
-   image_mode: L
-   in_channels: [1, 8, 8]
-   lr: 0.01
-   num_epochs: 100
-   resize: [512, 512]
-   ```
+A CUDA-enabled PyTorch installation is recommended for training and is required
+by the default ablation and evaluation entry points.
 
-2. Run the training script:
-   ```bash
-   python train.py
-   ```
+## Data Preparation
 
-### Prediction
+Organize a dataset as follows:
 
-Use the pre-trained model to make predictions on new images:
+```text
+data/
+`-- your_dataset/
+    |-- images/
+    |-- labels/
+    `-- pairs.csv
+```
+
+`pairs.csv` must contain image and label paths in two headerless columns:
+
+```csv
+data/your_dataset/images/img01.png,data/your_dataset/labels/img01.png
+data/your_dataset/images/img02.png,data/your_dataset/labels/img02.png
+```
+
+Paths are resolved from the repository root. Sample inputs, ground-truth masks,
+and predictions are available under `data/data_sample/` for tubulin, muscle,
+and vessel images.
+
+## Training
+
+Set the experiment options in `config.yaml`:
+
+```yaml
+batch_size: 8
+data_pair_file: data/tubulin/pairs.csv
+drop_last: true
+image_mode: L
+in_channels: [1, 8, 8]
+lr: 0.01
+lr_decay_epoch: 10
+num_epochs: 100
+resize: [512, 512]
+weight_decay: 0.00012
+```
+
+Use `image_mode: L` with `in_channels: [1, 8, 8]` for grayscale images. For
+RGB images, set `image_mode: RGB` and make the first value of `in_channels`
+equal to `3`.
+
+Start five-fold cross-validation:
+
+```bash
+python train.py
+```
+
+When prompted with `log :`, enter an experiment name. Checkpoints, plots,
+per-fold metrics, and the aggregated metrics file are written to
+`log/<experiment-name>/`.
+
+## Inference
+
+Pretrained checkpoints for the three supported image types are included in:
+
+- `log/LSSeg188_tubulin/`
+- `log/LSSeg188_muscle/`
+- `log/LSSeg388_vessels/`
+
+The example in `predict.py` uses the tubulin checkpoint and sample images by
+default:
 
 ```bash
 python predict.py
 ```
 
-To use your own data:
+To run inference on other images, edit the checkpoint path, input folder,
+image mode, model channels, device, and output folder in the script's
+`if __name__ == '__main__':` block. Use mode `L` for grayscale images and
+`RGB` for color images.
 
-1. Modify the following parameters in `predict.py`:
-   ```python
-   # Choose device (CPU or GPU)
-   device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-   
-   # Initialize model with appropriate parameters
-   model = LSSeg(in_channels=[1, 8, 8])
-   
-   # Path to model weights
-   checkpoint_path = 'path/to/your/model/weights.params'
-   
-   # Path to your images and image mode ('L' for grayscale, 'RGB' for color)
-   images = load_images(image_folder='path/to/your/images', mode='L')
-   
-   # Path to save results
-   save_images(preds, folder='path/to/save/results')
-   ```
+## Evaluation
 
-2. Supported image modes:
-   - `'L'` for grayscale images (used for tubulin and muscle datasets)
-   - `'RGB'` for color images (used for vessels dataset)
-
-### Evaluation
-
-To evaluate a trained model, use the evaluation functionality in `eval.py`:
+Set `model_path` in the `if __name__ == '__main__':` block of `eval.py`, then run:
 
 ```bash
 python eval.py
 ```
 
-The model performance is evaluated using several metrics:
-
-- **ODS (Optimal Dataset Scale)**: Maximum F1 score across all thresholds
-- **OIS (Optimal Image Scale)**: Average of maximum F1 scores per image
-- **Dice**: Standard Dice coefficient
-- **IoU**: Intersection over Union
-- **MSE/MAE**: Mean Squared/Absolute Error
-- **PSNR**: Peak Signal-to-Noise Ratio
-
-## Datasets
-
-The framework supports various line-like structure segmentation datasets:
-
-- **Tubulin**: Microtubule segmentation data
-- **Muscle**: Muscle fiber segmentation data
-- **Vessels**: Blood vessel segmentation data
-
-### Dataset Preparation
-
-1. Organize your data in the following structure:
-   ```
-   data/
-   └── your_dataset/
-       ├── images/      # Input images
-       ├── labels/      # Ground truth masks
-       └── pairs.csv    # CSV file with image-label pairs
-   ```
-
-2. The `pairs.csv` file should have two columns (no headers) - the first with image paths and the second with corresponding label paths:
-   ```
-   images/img01.png,labels/img01.png
-   images/img02.png,labels/img02.png
-   ```
-
-3. Modify the `config.yaml` file to point to your dataset.
-
-Sample data is provided in the `data/data_sample/` directory for testing purposes.
+The evaluator reads the saved experiment configuration, evaluates the dataset
+listed in `data_pair_file`, and writes `metrics.csv` next to the checkpoint. It
+reports ODS, OIS, Dice, IoU, MSE, MAE, PSNR, FLOPs, and parameter count. The
+default entry point uses CUDA; change the device in `eval.py` to evaluate on CPU.
 
 ## Ablation Studies
 
-The repository includes ablation studies to evaluate the contribution of different components:
+Run all model variants with:
 
 ```bash
 python ablation.py
 ```
 
-## Results
+The ablation entry point uses CUDA and stores results under `log/ab/`.
 
-### Model Weights
+## Citation
 
-Trained model weights are available in the `log/` directory for different datasets:
+If you use LSSeg in your research, please cite:
 
-- `log/LSSeg188_tubulin/` - Model trained on tubulin dataset
-- `log/LSSeg188_muscle/` - Model trained on muscle dataset
-- `log/LSSeg388_vessels/` - Model trained on vessels dataset
-
-
-### Visualization
-
-The training script automatically saves sample predictions during training. You can find these visualizations in the corresponding log directory for each experiment.
-
-<!-- ## Citation
-
-If you use this code in your research, please cite our paper:
-```
-@article{lssseg_biomedical2023,
+```bibtex
+@inproceedings{yu2025efficient,
   title={An Efficient Hierarchical Network for Segmentation of Linear Structures in Biomedical Images},
-  author={Your Author Names},
-  journal={Journal Name},
-  year={2023},
-  volume={xx},
-  number={xx},
-  pages={xx--xx},
-  doi={your_doi_here}
+  author={Yu, Xinglin and Shi, Xiutao and Chen, Xiao and Li, Xuan and Zhang, Guangdian and Zhao, Aite},
+  booktitle={2025 IEEE International Conference on Bioinformatics and Biomedicine (BIBM)},
+  pages={4355--4358},
+  year={2025},
+  organization={IEEE}
 }
-``` -->
+```
+
+## License
+
+This project is released under the [MIT License](LICENSE).
